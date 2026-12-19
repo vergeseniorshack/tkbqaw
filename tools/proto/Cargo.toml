@@ -1,0 +1,12 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+[package]
+name = "wallet-proto"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+
+[workspace]
+
+[dependencies]
+tonic-prost-build = { version = "=0.14.6", default-features = false }

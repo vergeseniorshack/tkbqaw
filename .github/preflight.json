@@ -1,0 +1,136 @@
+{
+  "steps": [
+    {
+      "name": "python-tests",
+      "argv": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "scripts/tests",
+        "-v"
+      ]
+    },
+    {
+      "name": "fmt",
+      "argv": [
+        "cargo",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ]
+    },
+    {
+      "name": "fmt-proto",
+      "argv": [
+        "cargo",
+        "fmt",
+        "--manifest-path",
+        "tools/proto/Cargo.toml",
+        "--all",
+        "--",
+        "--check"
+      ]
+    }
+  ],
+  "focused": [
+    {
+      "name": "pq-transparent",
+      "paths": [
+        "librustzcash/zcash_client_sqlite/src/wallet/pq_transparent.rs",
+        "librustzcash/zcash_client_sqlite/src/wallet/transparent_reservations.rs",
+        "librustzcash/zcash_client_sqlite/src/wallet/pq_transparent/**",
+        "librustzcash/zcash_client_backend/src/pq_transparent/**",
+        "librustzcash/zcash_client_sqlite/src/wallet.rs",
+        "librustzcash/zcash_client_sqlite/src/error.rs"
+      ],
+      "argv": [
+        "python3",
+        "scripts/dev.py",
+        "test",
+        "--config",
+        "pq-transparent-regtest",
+        "pq_transparent"
+      ]
+    },
+    {
+      "name": "sqlite-schema",
+      "paths": [
+        "librustzcash/zcash_client_sqlite/src/wallet/db.rs",
+        "librustzcash/zcash_client_sqlite/src/wallet/init.rs",
+        "librustzcash/zcash_client_sqlite/src/wallet/init/**"
+      ],
+      "argv": [
+        "python3",
+        "scripts/dev.py",
+        "test",
+        "--config",
+        "pq-transparent-regtest",
+        "init::"
+      ]
+    },
+    {
+      "name": "pq-keys",
+      "paths": [
+        "zakura/pq-keys/**"
+      ],
+      "argv": [
+        "python3",
+        "scripts/dev.py",
+        "test",
+        "--config",
+        "pq-keys"
+      ]
+    },
+    {
+      "name": "pczt-pq-spend",
+      "paths": [
+        "librustzcash/pczt/src/v3/roles.rs",
+        ".github/preflight.json"
+      ],
+      "argv": [
+        "python3",
+        "scripts/dev.py",
+        "test",
+        "--config",
+        "pq-transparent-regtest",
+        "mixed_spend_round_trips_signs_combines_and_checks_spent_coins"
+      ]
+    },
+    {
+      "name": "pczt-v3",
+      "paths": [
+        "librustzcash/pczt/src/orchard.rs",
+        "librustzcash/pczt/src/orchard/v3.rs",
+        "librustzcash/pczt/src/v3/**"
+      ],
+      "argv": [
+        "python3",
+        "scripts/dev.py",
+        "test",
+        "--config",
+        "pczt",
+        "v3::"
+      ]
+    },
+    {
+      "name": "wallet-recovery-vectors",
+      "paths": [
+        "manifests/sources.toml",
+        "librustzcash/zcash_client_backend/src/pq_transparent.rs"
+      ],
+      "argv": [
+        "python3",
+        "scripts/dev.py",
+        "test",
+        "--config",
+        "transparent",
+        "-p",
+        "zakura-client-backend",
+        "software_signer_restores_and_can_spend_from_the_fixture_receivers"
+      ]
+    }
+  ]
+}

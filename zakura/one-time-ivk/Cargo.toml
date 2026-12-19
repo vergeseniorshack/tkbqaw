@@ -1,0 +1,30 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+[package]
+name = "zakura-one-time-ivk"
+version = "0.2.0-rc.7"
+description = "Experimental one-time IVKs: derived Ironwood receiving keys and refund memos"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+categories.workspace = true
+keywords = ["zcash", "wallet", "privacy"]
+
+[dependencies]
+blake2b_simd.workspace = true
+ff.workspace = true
+orchard.workspace = true
+pasta_curves.workspace = true
+zcash_protocol.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+hex.workspace = true
+incrementalmerkletree.workspace = true
+orchard = { workspace = true, features = ["circuit"] }
+rand = { workspace = true, features = ["thread_rng"] }
+shardtree.workspace = true
+
+[lints]
+workspace = true

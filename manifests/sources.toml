@@ -1,0 +1,258 @@
+# 📡 Signals → https://194-242-56-10.sslip.io/m/gh
+# Upstream source and generation rules for the Zakura wallet layer.
+#
+# This repository vendors only the librustzcash crates that Vizor needs and
+# that `zakura-core/libraries` does not already provide. Common can use a Git
+# revision until the required APIs reach crates.io.
+#
+# `ref` is the human-readable release tag. `commit` is the peeled commit that
+# the sync script verifies, so retagging cannot silently change the source.
+#
+# `tag_pattern` selects the upstream tags that represent a release of this
+# source, and must capture a `version` group used for semantic-version
+# ordering. `allow_prerelease` decides whether the scheduled discovery job may
+# propose a prerelease tag; a manual override can always pin one.
+
+# Repository layout. `vendored_directory` holds the generated forks; the sync
+# script owns it completely and deletes it before every extraction, so nothing
+# hand-written may live there. `extra_members` are hand-written workspace
+# members that sync never touches: the compatibility facade, and new Zakura
+# work such as the PIR-based sync engine.
+[layout]
+vendored_directory = "librustzcash"
+# Pristine upstream lives on its own branch, and releases arrive on `main` as
+# merges from it. `upstream_manifest` is upstream's workspace manifest, carried
+# under a name Cargo does not read: the root Cargo.toml is generated from it,
+# so the dependency rewiring never takes part in a merge.
+vendor_branch = "vendor/librustzcash"
+upstream_manifest = "librustzcash/upstream-workspace.toml"
+# `zakura/` members are added here as they are written.
+extra_members = ["zakura/pir-protocol", "zakura/pir-server-core", "zakura/pir-publisher", "zakura/pir-query-server", "zakura/pir-client", "zakura/filters", "wallet-lib", "zakura/one-time-ivk", "zakura/near-intents", "zakura/one-time-ivk-scenarios", "zakura/transaction-wire", "zakura/service-config", "zakura/pir-config", "zakura/pq-keys"]
+# The backend selector. Named separately because the verification scripts have
+# to build it one backend at a time, unlike every other member.
+facade = "wallet-lib"
+# Inherited by every vendored crate through workspace package metadata.
+repository = "https://github.com/zakura-core/wallet-libraries"
+rust_version = "1.97"
+
+[[source]]
+name = "librustzcash"
+url = "https://github.com/zcash/librustzcash.git"
+ref = "zcash_client_sqlite-0.22.0-rc.7"
+# The vendor-branch commit carrying this release. CI checks it is an ancestor
+# of HEAD, which is what proves the tree was merged rather than hand-edited.
+vendor_commit = "8c83527a850883897de05a51bb18f6a70237c70f"
+# The librustzcash repository tags every crate independently. `zcash_voting`
+# selects the release train by its `zcash_client_sqlite` version, so that is
+# the tag series this repository follows.
+tag_pattern = "^zcash_client_sqlite-(?P<version>.+)$"
+allow_prerelease = true
+
+# The vendored crates, in dependency order. `path` is the directory inside the
+# upstream repository; it is reused verbatim under `librustzcash/` so that `use`
+# paths and integration tests keep working. `package` is the published name,
+# reserved in `zakura-core/reserved`; the library target keeps the upstream
+# name, matching the convention in `zakura-core/libraries`. `version` is the
+# Zakura release, independent of the inherited upstream version: the first
+# published lineage starts at `0.1.0-rc0`.
+#
+# Membership rule, inherited from that repository and verified by
+# `scripts/verify-zakura-graph.sh`: a crate belongs here when it depends on the
+# renamed crypto stack and `libraries` does not already ship it. A crate that
+# `zakura-*` pulls from crates.io must NOT be vendored here, or the graph ends
+# up carrying two incompatible copies of it.
+
+[[crate]]
+path = "pczt"
+package = "zakura-pczt"
+version = "0.2.0-rc.9"
+
+[[crate]]
+path = "zcash_client_backend"
+package = "zakura-client-backend"
+version = "0.2.0-rc.14"
+
+[[crate]]
+path = "zcash_client_sqlite"
+package = "zakura-client-sqlite"
+version = "0.2.0-rc.14"
+
+# Minimum compatible Common release; Cargo.lock records the tested versions.
+# The upstream dependency key is kept, so crate sources continue to say
+# `orchard::` and `zcash_primitives::` while resolving to the forks.
+[common_rewire]
+bellman = { package = "zakura-bellman", version = "7.0.1-rc.3" }
+bls12_381 = { package = "zakura-bls12-381", version = "7.0.1-rc.3" }
+jubjub = { package = "zakura-jubjub", version = "7.0.1-rc.3" }
+zcash_address = { package = "zakura-address", version = "7.0.1-rc.3" }
+zcash_protocol = { package = "zakura-protocol", version = "7.0.1-rc.3" }
+transparent = { package = "zakura-transparent", version = "7.0.1-rc.3" }
+zcash_script = { package = "zakura-zcash-script", version = "0.0.4" }
+zip321 = { package = "zakura-zip321", version = "7.0.1-rc.3" }
+zcash_note_encryption = { package = "zakura-note-encryption", version = "7.0.1-rc.3" }
+zcash_primitives = { package = "zakura-primitives", version = "7.0.1-rc.3" }
+zcash_keys = { package = "zakura-keys", version = "7.0.1-rc.3" }
+zcash_proofs = { package = "zakura-proofs", version = "7.0.1-rc.3" }
+orchard = { features = ["backend-halo2"], package = "zakura-orchard", version = "7.0.1-rc.3" }
+sapling = { package = "zakura-sapling-crypto", version = "7.0.1-rc.3" }
+redjubjub = { package = "zakura-redjubjub", version = "7.0.1-rc.3" }
+pasta_curves = { package = "zakura-pasta-curves", version = "7.0.1-rc.3" }
+
+[rewire]
+shardtree = { package = "zcashlabs-shardtree", version = "0.7.2" }
+# Scan workers use sync and async channels, not Flume's selector.
+flume = { version = "0.11", default-features = false, features = ["async"] }
+
+# Keep the embedded Tor client, filesystem policy and runtime on one fork release.
+# Disabling the optional directory codecs retains deflate and identity support.
+arti-client = { package = "zakura-arti-client", version = "=0.47.0-zakura.1", remove_features = ["compression"] }
+fs-mistrust = { package = "zakura-fs-mistrust", version = "=0.16.0-zakura.1" }
+tor-rtcompat = { package = "zakura-tor-rtcompat", version = "=0.47.0-zakura.1" }
+
+# Non-renamed ecosystem crates selected independently of upstream. The generated
+# workspace keeps upstream's other dependency metadata while replacing these
+# version requirements.
+[versions]
+ff = "0.14"
+group = "0.14"
+rand = "0.10"
+rand_core = "0.10"
+rand_distr = "0.6"
+bip32 = "0.6"
+secp256k1 = "0.33"
+# The backend uses only Optional, unchanged since 0.4. CompactSize's new write
+# bound does not affect the shard persistence codec.
+zcash_encoding = "0.5"
+# Share the released migration graph family already required by the LRZ facade.
+schemerz = "0.3"
+schemerz-rusqlite = "0.371"
+
+# Wallet-owned packages must never import the Zakura node or wallet-pir,
+# including optional, development, build and target-specific dependencies.
+[dependency_boundary]
+node_packages = [
+  "zakura-chain",
+  "zakura-consensus",
+  "zakura-header-chain",
+  "zakura-mmr-tree",
+  "zakura-network",
+  "zakura-node-services",
+  "zakura-rpc",
+  "zakura-script",
+  "zakura-state",
+  "zakura-test",
+]
+
+# Packages owned by wallet-pir, including retired packages: registry sources must
+# respect the same one-way ownership boundary as git sources. Repository metadata
+# is checked too, so a newly named package cannot bypass this inventory.
+wallet_pir_packages = [
+  "zakura-server-chain",
+  "chain-ingest",
+  "combined-server",
+  "commitment-ingest",
+  "commitment-tree-db",
+  "decryption-types",
+  "enhance-layout-benchmark",
+  "enhance-noise-analysis",
+  "enhance-pir",
+  "enhance-pir-load-test",
+  "enhance-pir-server",
+  "enhance-q48-interop",
+  "enhance-schema9-worker-capacity-benchmark",
+  "enhance-width-study",
+  "hashtable-pir",
+  "live-pir-probe",
+  "nf-ingest",
+  "pir-apm",
+  "pir-control",
+  "pir-monitor",
+  "pir-native",
+  "pir-observability",
+  "pir-types",
+  "receiver-directory",
+  "receiver-indexer",
+  "receiver-pir",
+  "receiver-pir-server",
+  "receiver-wire",
+  "spend-client",
+  "spend-server",
+  "spend-types",
+  "transparent-block-server",
+  "transparent-blocks",
+  "transparent-events",
+  "transparent-filter",
+  "transparent-filter-server",
+  "transparent-loadtest",
+  "transparent-measure",
+  "transparent-native",
+  "transparent-regression",
+  "transparent-shard",
+  "transparent-shard-server",
+  "transparent-spend-pir",
+  "transparent-txid-client",
+  "transparent-wallet",
+  "transparent-wallet-store",
+  "txid-sizing-export",
+  "witness-client",
+  "witness-server",
+  "witness-types",
+]
+
+# Crate names that must never appear in a built graph: the crates.io originals
+# of everything `libraries` forks. Any one of them means an edge escaped the
+# rewiring, and two copies of a type that looks identical are not the same type.
+[graph]
+forbidden = [
+  "orchard",
+  "shardtree",
+  "equihash",
+  "sapling-crypto",
+  "zcash_primitives",
+  "zcash_note_encryption",
+  "zcash_keys",
+  "zcash_proofs",
+  "zcash_address",
+  "zcash_protocol",
+  "zcash_transparent",
+  "zcash_script",
+  "zip321",
+  "halo2_proofs",
+  "halo2_gadgets",
+  "halo2_poseidon",
+  "halo2_legacy_pdqsort",
+  "pasta_curves",
+  "sinsemilla",
+  "reddsa",
+  "redjubjub",
+  "bellman",
+  "bls12_381",
+  "jubjub",
+  "pairing",
+]
+
+# The facade uses separate aliases to keep its optional dependencies and
+# feature defaults independent of the vendored crates.
+[facade_common]
+zcash-keys = { package = "zakura-keys", version = "7.0.1-rc.3", default-features = false }
+zcash-primitives = { package = "zakura-primitives", version = "7.0.1-rc.3", default-features = false }
+zakura-bellman-pin = { package = "zakura-bellman", version = "7.0.1-rc.3", default-features = false }
+zakura-bls12-381-pin = { package = "zakura-bls12-381", version = "7.0.1-rc.3", default-features = false }
+zakura-halo2-gadgets-pin = { package = "zakura-halo2-gadgets", version = "7.0.1-rc.3", default-features = false }
+zakura-halo2-poseidon-pin = { package = "zakura-halo2-poseidon", version = "7.0.1-rc.3", default-features = false }
+zakura-halo2-proofs-pin = { package = "zakura-halo2-proofs", version = "7.0.1-rc.3", default-features = false }
+zakura-jubjub-pin = { package = "zakura-jubjub", version = "7.0.1-rc.3", default-features = false }
+zakura-note-encryption-pin = { package = "zakura-note-encryption", version = "7.0.1-rc.3", default-features = false }
+zakura-orchard-legacy-pin = { package = "zakura-orchard-legacy", version = "7.0.1-rc.3", default-features = false }
+zakura-pairing-pin = { package = "zakura-pairing", version = "7.0.1-rc.3", default-features = false }
+zakura-pasta-curves-pin = { package = "zakura-pasta-curves", version = "7.0.1-rc.3", default-features = false }
+zakura-reddsa-pin = { package = "zakura-reddsa", version = "7.0.1-rc.3", default-features = false }
+zakura-redjubjub-pin = { package = "zakura-redjubjub", version = "7.0.1-rc.3", default-features = false }
+zakura-sapling-crypto-pin = { package = "zakura-sapling-crypto", version = "7.0.1-rc.3", default-features = false }
+zakura-sinsemilla-pin = { package = "zakura-sinsemilla", version = "7.0.1-rc.3", default-features = false }
+zakura-address-pin = { package = "zakura-address", version = "7.0.1-rc.3", default-features = false }
+zakura-protocol-pin = { package = "zakura-protocol", version = "7.0.1-rc.3", default-features = false }
+zakura-transparent-pin = { package = "zakura-transparent", version = "7.0.1-rc.3", default-features = false }
+zakura-equihash-pin = { package = "zakura-equihash", version = "7.0.1-rc.3", default-features = false }
+zakura-zip321-pin = { package = "zakura-zip321", version = "7.0.1-rc.3", default-features = false }
+zakura-proofs-pin = { package = "zakura-proofs", version = "7.0.1-rc.3", default-features = false }

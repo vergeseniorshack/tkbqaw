@@ -1,0 +1,13 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+[package]
+name = "zakura-filters"
+version = "0.0.1-rc2"
+description = "Shared Golomb-coded set codec for Zakura wallet filters"
+edition.workspace = true
+rust-version.workspace = true
+license = "CC0-1.0"
+repository.workspace = true
+readme = "README.md"
+
+[dependencies]
+siphasher = "1"
